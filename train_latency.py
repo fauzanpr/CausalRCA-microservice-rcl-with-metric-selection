@@ -59,7 +59,7 @@ atype = args.atype
 #idx = 3
 f = open('./data_collected/'+atype+names[idx]+'.pkl', 'rb')
 #f = open('without-stress.pkl', 'rb') 
-all_data = pkl.load(f) 
+all_data = pd.read_pickle(f) 
 
 name=[i+'_'+'ctn_latency' for i in names]
 data = all_data[name]

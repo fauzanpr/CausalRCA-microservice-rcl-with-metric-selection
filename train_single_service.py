@@ -61,7 +61,7 @@ atype = args.atype
 #idx = 6
 
 f = open('./data_collected/'+atype+names[idx]+'.pkl', 'rb')
-all_data = pkl.load(f)
+all_data = pd.read_pickle(f)
 
 name=[]
 for i in metrics:

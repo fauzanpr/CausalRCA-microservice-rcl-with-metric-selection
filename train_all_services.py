@@ -60,7 +60,7 @@ idx = args.indx
 atype = args.atype
 #idx = 2
 f = open('./data_collected/'+atype+names[idx]+'.pkl', 'rb')
-data = pkl.load(f)
+data = pd.read_pickle(f)
 
 #data = data.iloc[:,1:]
 data_sample_size = data.shape[0]
