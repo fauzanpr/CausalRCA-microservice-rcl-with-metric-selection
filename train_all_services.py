@@ -356,20 +356,20 @@ end_time = time.time()
 print(names[idx])
 adj = graph
 #print(adj)
-org_G = nx.from_numpy_matrix(adj, parallel_edges=True, create_using=nx.DiGraph)
+org_G = nx.from_numpy_array(adj, parallel_edges=True, create_using=nx.DiGraph)
 pos=nx.circular_layout(org_G)
 nx.draw(org_G, pos=pos, with_labels=True)
 plt.savefig("metrics_causality.png")
 
 # PageRank in networkx
-#G = nx.from_numpy_matrix(adj.T, parallel_edges=True, create_using=nx.DiGraph)
+#G = nx.from_numpy_array(adj.T, parallel_edges=True, create_using=nx.DiGraph)
 #scores = nx.pagerank(G, max_iter=1000)
 #print(sorted(scores.items(), key=lambda item:item[1], reverse=True))
 
 # PageRank
 from sknetwork.ranking import PageRank
 pagerank = PageRank()
-scores = pagerank.fit_transform(np.abs(adj.T))
+scores = pagerank.fit_predict(np.abs(adj.T))
 #print(scores)
 #cmap = plt.cm.coolwarm
 
