@@ -16,7 +16,8 @@ from tqdm.notebook import tqdm, trange
 import json
 import networkx as nx
 import os
-# import torch
+import random
+import torch
 import torch.optim as optim
 from torch.optim import lr_scheduler
 import math
@@ -37,15 +38,20 @@ parser.add_argument('--indx', type=int, default=0, help='index')
 parser.add_argument('--atype', type=str, default='cpu-hog1_', help='anomaly type')
 parser.add_argument('--gamma', type=float, default=0.25, help='gamma')
 parser.add_argument('--eta', type=int, default=10, help='eta')
+parser.add_argument('--epochs', type=int, default=CONFIG.epochs, help='training epochs per inner loop')
+parser.add_argument('--seed', type=int, default=CONFIG.seed, help='random seed')
 args = parser.parse_args()
 
 
 CONFIG.cuda = torch.cuda.is_available()
 CONFIG.factor = not CONFIG.no_factor
 
-# torch.manual_seed(CONFIG.seed)
-# if CONFIG.cuda:
-#     torch.cuda.manual_seed(CONFIG.seed)
+# Seed all RNGs before any model initialization for reproducibility
+random.seed(args.seed)
+np.random.seed(args.seed)
+torch.manual_seed(args.seed)
+if CONFIG.cuda:
+    torch.cuda.manual_seed_all(args.seed)
 
 from sklearn.metrics import confusion_matrix
 from sklearn.metrics import precision_recall_fscore_support
@@ -285,6 +291,17 @@ h_tol = CONFIG.h_tol
 k_max_iter = int(CONFIG.k_max_iter)
 h_A_old = np.inf
 
+print('Experiment config: ' + json.dumps({
+    'service': names[idx], 'atype': atype, 'indx': idx,
+    'epochs': args.epochs, 'seed': args.seed,
+    'gamma (h_A progress, args)': gamma, 'eta': eta,
+    'lr_scheduler_gamma (CONFIG)': CONFIG.gamma,
+    'lr': CONFIG.lr, 'lr_decay': CONFIG.lr_decay,
+    'k_max_iter': k_max_iter, 'c_A': c_A, 'lambda_A': lambda_A,
+    'h_tol': h_tol, 'cuda': CONFIG.cuda,
+    'n_samples': data_sample_size, 'n_variables': data_variable_size,
+}))
+
 E_loss = []
 N_loss = []
 M_loss = []
@@ -293,7 +310,7 @@ try:
     for step_k in range(k_max_iter):
         #print(step_k)
         while c_A < 1e+20:
-            for epoch in range(CONFIG.epochs):
+            for epoch in range(args.epochs):
                 #print(epoch)
                 ELBO_loss, NLL_loss, MSE_loss, graph, origin_A = train(epoch, best_ELBO_loss, lambda_A, c_A, optimizer)
                 E_loss.append(ELBO_loss)
