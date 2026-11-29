@@ -40,6 +40,9 @@ parser.add_argument('--gamma', type=float, default=0.25, help='gamma')
 parser.add_argument('--eta', type=int, default=10, help='eta')
 parser.add_argument('--epochs', type=int, default=CONFIG.epochs, help='training epochs per inner loop')
 parser.add_argument('--seed', type=int, default=CONFIG.seed, help='random seed')
+parser.add_argument('--metrics-file', type=str, default=None,
+                    help='optional JSON file mapping dataset filenames (e.g. "cpu-hog1_front-end.pkl") '
+                         'to lists of metric column names to keep')
 args = parser.parse_args()
 
 
@@ -65,8 +68,29 @@ metrics = ['ctn_latency', 'ctn_cpu', 'ctn_mem', 'ctn_write', 'ctn_read', 'ctn_ne
 idx = args.indx
 atype = args.atype
 #idx = 2
-f = open('./data_collected/'+atype+names[idx]+'.pkl', 'rb')
+dataset_filename = atype+names[idx]+'.pkl'
+f = open('./data_collected/'+dataset_filename, 'rb')
 data = pd.read_pickle(f)
+
+# Optional metric selection (applied before dimension calculation / model init)
+if args.metrics_file is not None:
+    with open(args.metrics_file) as mf:
+        metrics_map = json.load(mf)
+    if dataset_filename not in metrics_map:
+        raise KeyError(f"--metrics-file {args.metrics_file} has no entry for dataset '{dataset_filename}'")
+    selected = metrics_map[dataset_filename]
+    if not isinstance(selected, list) or not all(isinstance(m, str) for m in selected):
+        raise ValueError(f"Entry for '{dataset_filename}' must be a list of column names")
+    missing = [m for m in selected if m not in data.columns]
+    if missing:
+        raise ValueError(f"Metrics not found in '{dataset_filename}': {missing}")
+    selected_set = set(selected)
+    kept_columns = [c for c in data.columns if c in selected_set]  # preserve original order
+    if len(kept_columns) < 2:
+        raise ValueError(f"At least two metrics are required, got {len(kept_columns)}: {kept_columns}")
+    data = data[kept_columns]
+
+print('Input metrics ({}): {}'.format(data.shape[1], json.dumps(list(data.columns))))
 
 #data = data.iloc[:,1:]
 data_sample_size = data.shape[0]
